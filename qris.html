@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>QRIS Dinamis - DEN SHOPP</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .container {
+      background: #fff;
+      padding: 25px;
+      border-radius: 16px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+      text-align: center;
+      max-width: 400px;
+      width: 100%;
+    }
+    h2 {
+      margin-bottom: 15px;
+      color: #333;
+    }
+    input {
+      padding: 10px;
+      font-size: 16px;
+      width: 100%;
+      margin-bottom: 15px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+    }
+    button {
+      background: #00a859;
+      color: #fff;
+      border: none;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 16px;
+      cursor: pointer;
+      width: 100%;
+      transition: background 0.3s;
+    }
+    button:hover {
+      background: #008f4a;
+    }
+    #qrcode {
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>QRIS Dinamis - DEN SHOPP</h2>
+    <input type="number" id="amount" placeholder="Masukkan nominal (Rp)">
+    <button onclick="generateQR()">Buat QRIS</button>
+    <div id="qrcode"></div>
+  </div>
+
+  <!-- library qrcodejs -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script>
+    // payload statis dari QRIS kamu
+    const baseQRIS = "00020101021126670016COM.NOBUBANK.WWW01189360050300000879140214129022312232930303UMI51440014ID.CO.QRIS.WWW0215ID20232584465900303UMI5204481253033605802ID5909DEN SHOPP6009TANGERANG61051511162070703A016304240D";
+
+    function generateQR() {
+      const amount = document.getElementById("amount").value;
+      if (!amount || amount <= 0) {
+        alert("Masukkan nominal yang benar!");
+        return;
+      }
+
+      // hapus CRC lama (6304xxxx di akhir)
+      let payload = baseQRIS.replace(/6304.{4}$/,"");
+
+      // buat tag nominal (54xx)
+      const amountStr = parseFloat(amount).toFixed(2); // contoh 1000 → "1000.00"
+      const tag54 = "54" + String(amountStr.length).padStart(2,"0") + amountStr;
+      payload = payload + tag54;
+
+      // tambah CRC baru
+      payload = payload + "6304";
+      payload = payload + crc16(payload);
+
+      // hapus QR lama
+      document.getElementById("qrcode").innerHTML = "";
+
+      // generate QR baru
+      new QRCode(document.getElementById("qrcode"), {
+        text: payload,
+        width: 250,
+        height: 250
+      });
+    }
+
+    // fungsi CRC16-CCITT
+    function crc16(str) {
+      let crc = 0xFFFF;
+      for (let c = 0; c < str.length; c++) {
+        crc ^= str.charCodeAt(c) << 8;
+        for (let i = 0; i < 8; i++) {
+          if ((crc & 0x8000) !== 0) {
+            crc = (crc << 1) ^ 0x1021;
+          } else {
+            crc <<= 1;
+          }
+          crc &= 0xFFFF;
+        }
+      }
+      return crc.toString(16).toUpperCase().padStart(4, "0");
+    }
+  </script>
+</body>
+</html>
